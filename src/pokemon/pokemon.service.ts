@@ -26,18 +26,7 @@ export class PokemonService {
       const pokemon = await this.pokemonModel.create(createPokemonDto);
       return pokemon;
     } catch (error: unknown) {
-      const mongoError = error as { code?: number; keyValue?: unknown };
-
-      if (mongoError.code === 11000) {
-        throw new BadRequestException(
-          `Pokemon already exists in db ${JSON.stringify(mongoError.keyValue)}`,
-        );
-      } else {
-        this.logger.error('Unexpected error creating Pokemon', error);
-        throw new InternalServerErrorException(
-          `Can't create Pokemon - Check server logs`,
-        );
-      }
+      this.handleExceptions(error);
     }
   }
 
@@ -65,11 +54,44 @@ export class PokemonService {
     return pokemon;
   }
 
-  update(id: number, updatePokemonDto: UpdatePokemonDto) {
-    return `This action updates a #${id} pokemon`;
+  async update(
+    term: string,
+    updatePokemonDto: UpdatePokemonDto = {},
+  ): Promise<Pokemon> {
+    const pokemon = await this.findOne(term);
+    const updateData: UpdatePokemonDto = { ...updatePokemonDto };
+
+    if (updateData.name) {
+      updateData.name = updateData.name.toLocaleLowerCase();
+    }
+    try {
+      await pokemon.updateOne(updateData, { new: true });
+    } catch (error: unknown) {
+      this.handleExceptions(error);
+    }
+
+    return { ...pokemon.toJSON(), ...updateData } as Pokemon;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} pokemon`;
+  async remove(term: string) {
+    const pokemon = await this.findOne(term);
+    await pokemon.deleteOne();
+
+    return `This action removes a #${term} pokemon`;
+  }
+
+  private handleExceptions(error: unknown) {
+    const mongoError = error as { code?: number; keyValue?: unknown };
+
+    if (mongoError.code === 11000) {
+      throw new BadRequestException(
+        `Pokemon already exists in db ${JSON.stringify(mongoError.keyValue)}`,
+      );
+    } else {
+      this.logger.error('Unexpected error creating Pokemon', error);
+      throw new InternalServerErrorException(
+        `Can't create Pokemon - Check server logs`,
+      );
+    }
   }
 }
