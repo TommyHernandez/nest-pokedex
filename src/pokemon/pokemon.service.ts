@@ -73,11 +73,12 @@ export class PokemonService {
     return { ...pokemon.toJSON(), ...updateData } as Pokemon;
   }
 
-  async remove(term: string) {
-    const pokemon = await this.findOne(term);
-    await pokemon.deleteOne();
-
-    return `This action removes a #${term} pokemon`;
+  async remove(id: string) {
+    const { deletedCount } = await this.pokemonModel.deleteOne({ _id: id });
+    if (deletedCount === 0) {
+      throw new NotFoundException(`Pokemon with id "${id}" not found`);
+    }
+    return;
   }
 
   private handleExceptions(error: unknown) {
