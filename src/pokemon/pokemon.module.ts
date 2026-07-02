@@ -16,6 +16,6 @@ import { PokemonService } from './pokemon.service';
       },
     ]),
   ],
-  exports: [PokemonService],
+  exports: [PokemonService, MongooseModule],
 })
 export class PokemonModule {}

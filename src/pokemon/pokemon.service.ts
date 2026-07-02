@@ -30,8 +30,8 @@ export class PokemonService {
     }
   }
 
-  findAll() {
-    return `This action returns all pokemon`;
+  async findAll(): Promise<Pokemon[]> {
+    return this.pokemonModel.find().sort({ no: 1 });
   }
 
   async findOne(term: string) {
